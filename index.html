@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER-ARCHIVE_V.1.0.4</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --border-color: #ff0000;
+            --text-glow: 0 0 8px rgba(255, 0, 0, 0.8);
+            --box-glow: 0 0 12px rgba(255, 0, 0, 0.3);
+            --panel-bg: #0a0a0a;
+            --font-main: "MS Gothic", "Courier New", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            cursor: crosshair;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--border-color);
+            font-family: var(--font-main);
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        /* HARD CORNER OVERLAY */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* MAIN LAYOUT */
+        .interface-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr 200px;
+            grid-template-rows: 80px 1fr 30px;
+            gap: 10px;
+            height: calc(100vh - 40px);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            box-shadow: var(--box-glow);
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            border-bottom: 2px double var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            text-shadow: var(--text-glow);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin: 0;
+            font-style: italic;
+        }
+
+        .runes {
+            font-size: 20px;
+            color: #fff;
+            text-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000;
+            animation: flicker 2s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+            52% { opacity: 1; }
+            54% { opacity: 0.4; }
+        }
+
+        /* SIDEBARS */
+        .panel {
+            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            padding: 10px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-color) transparent;
+        }
+
+        /* CUSTOM SCROLLBAR */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        /* TAB SYSTEM */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+        }
+
+        .tabs {
+            display: flex;
+            background: #1a0000;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab {
+            padding: 8px 20px;
+            border-right: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tab:hover, .tab.active {
+            background: var(--border-color);
+            color: #000;
+        }
+
+        .scrollbox {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: scroll;
+            line-height: 1.6;
+        }
+
+        /* CONTENT DENSITY ELEMENTS */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            border-bottom: 1px dotted #330000;
+        }
+
+        .sigil-container {
+            width: 100%;
+            height: 150px;
+            margin-bottom: 10px;
+            border: 1px solid #330000;
+            background: #000;
+        }
+
+        .footer {
+            grid-column: 1 / -1;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            font-size: 10px;
+            padding: 0 10px;
+        }
+
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+        ul { list-style: "» "; padding-left: 15px; }
+        li { margin-bottom: 10px; }
+        li:hover { color: #fff; text-shadow: var(--text-glow); }
+
+        .ascii-art {
+            font-size: 8px;
+            line-height: 8px;
+            white-space: pre;
+            color: #440000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<div class="interface-grid">
+    <!-- HEADER -->
+    <header class="header">
+        <div class="runes">ᚠ ᚦ ᚢ ᚱ ᚲ ᚷ ᚹ ᚺ</div>
+        <h1>NEO-GOTHIC_ARCHIVE_v4</h1>
+        <div class="runes">ᛉ ᛊ ᛋ ᛏ ᛒ ᛖ ᛗ ᛚ</div>
+    </header>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="panel">
+        <div id="sigil-canvas" class="sigil-container"></div>
+        <div class="stat-row"><span>STATUS:</span><span class="blink">CONNECTED</span></div>
+        <div class="stat-row"><span>USER:</span><span>G0TH_M4NAGER</span></div>
+        <div class="stat-row"><span>LOC:</span><span>0x44.2.11</span></div>
+        <br>
+        <div class="ascii-art">
++-----------------------+
+|  .  .  .  .  .  .  .  |
+|  .  / \  .  / \  .  . |
+|  . |   | . |   | .  . |
+|  .  \ /  .  \ /  .  . |
+|  .  .  .  .  .  .  .  |
++-----------------------+
+        </div>
+        <p>RESOURCES:</p>
+        <ul>
+            <li>SYSTEM_LOGS</li>
+            <li>SIGIL_GENERATOR</li>
+            <li>VOID_MANIFEST</li>
+            <li>ENCRYPTED_MEDIA</li>
+        </ul>
+    </aside>
+
+    <!-- CENTER CONTENT -->
+    <main class="main-content">
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('profile')">PROFILE_ID</div>
+            <div class="tab" onclick="switchTab('data')">CYBER_SIGILS</div>
+            <div class="tab" onclick="switchTab('network')">NETWORK_NODES</div>
+        </div>
+        <div id="content-area" class="scrollbox">
+            <div id="profile-content">
+                <h2 style="border-left: 4px solid red; padding-left: 10px;">SUBJECT: ARCHIVE_ZERO</h2>
+                <p>Welcome to the gothic-grid interface. This terminal is optimized for text-dense archival browsing and sigilistic encryption.</p>
+                <p>Establishing neural link... [OK]</p>
+                <div style="background: #111; border: 1px dashed #440000; padding: 10px; margin: 10px 0;">
+                    "In the digital void, the rune is the code, and the code is the ritual."
+                </div>
+                <h3>RECENT LOGS:</h3>
+                <ul>
+                    <li>(2023.10.31) Migrated soul-fragments to decentralized ledger.</li>
+                    <li>(2023.11.12) Aesthetic update: Increased red luminance by 14%.</li>
+                    <li>(2023.12.01) New sigil patterns detected in sub-sector 7G.</li>
+                </ul>
+                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Hard corners only. System fonts enabled. MS Gothic prioritized for pixel precision. The grid must remain rigid. The glow must remain intense.</p>
+                <p>DATA_STREAM_01: 01001000 01000101 01001100 01001100</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="panel">
+        <p style="text-align: center; border: 1px solid red;">ACTIVE_RUNES</p>
+        <div style="font-size: 18px; line-height: 2; text-align: center;">
+            ᚦ <br> ᚫ <br> ᛝ <br> ᛟ <br> ᛥ <br> ᚸ
+        </div>
+        <br>
+        <p>CONNECTIONS:</p>
+        <div style="font-size: 9px; opacity: 0.7;">
+            - 192.168.0.666<br>
+            - 10.0.0.1 (ROUTER_GOTH)<br>
+            - 127.0.0.1 (SELF_VOID)
+        </div>
+    </aside>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div style="flex-grow: 1;">SYSTEM_READY // MEMORY: 640KB // LATENCY: 4ms</div>
+        <div>(C) 1998-2024 CYBER-GOTHIC ARCHIVE</div>
+    </footer>
+</div>
+
+<script>
+    // TAB SWITCHING LOGIC
+    function switchTab(type) {
+        const content = document.getElementById('content-area');
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+
+        if(type === 'profile') {
+            content.innerHTML = `<h2>SUBJECT: ARCHIVE_ZERO</h2><p>Restoring profile data...</p><ul><li>UID: 001-ALPHA</li><li>LVL: 99</li></ul><p>Content density maintained. Grid integrity verified.</p>`;
+        } else if (type === 'data') {
+            content.innerHTML = `<h2>CYBER_SIGIL_MANIFEST</h2><p>Rendering glyph patterns...</p><div class="runes" style="font-size: 40px; text-align: center; margin: 20px;">ᛉᛊᛋᛏᛒᛖᛗᛚ</div><p>These glyphs are used for low-level system communication.</p>`;
+        } else {
+            content.innerHTML = `<h2>NETWORK_MAP</h2><p>Scanning nodes in the local sector...</p><pre>
+NODE_1: ONLINE
+NODE_2: UNSTABLE
+NODE_3: [REDACTED]
+NODE_4: ONLINE
+            </pre>`;
+        }
+    }
+
+    // THREE.JS SIGIL GENERATOR
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, 250 / 150, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(230, 150);
+    document.getElementById('sigil-canvas').appendChild(renderer.domElement);
+
+    // Create a wireframe "sigil" (Octahedron)
+    const geometry = new THREE.OctahedronGeometry(1, 0);
+    const material = new THREE.MeshBasicMaterial({ 
+        color: 0xff0000, 
+        wireframe: true,
+        transparent: true,
+        opacity: 0.8
+    });
+    const sigil = new THREE.Mesh(geometry, material);
+    scene.add(sigil);
+
+    // Add a secondary inner rotating ring
+    const ringGeom = new THREE.TorusGeometry(0.6, 0.01, 16, 100);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const ring = new THREE.Mesh(ringGeom, ringMat);
+    scene.add(ring);
+
+    camera.position.z = 3;
+
+    function animate() {
+        requestAnimationFrame(animate);
+        sigil.rotation.x += 0.01;
+        sigil.rotation.y += 0.01;
+        ring.rotation.z -= 0.02;
+        ring.rotation.x += 0.01;
+        renderer.render(scene, camera);
+    }
+    animate();
+</script>
+
+</body>
+</html>
